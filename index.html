@@ -15,7 +15,9 @@ input{flex:1;min-width:180px}input:focus,select:focus{outline:2px solid var(--ac
 .chip.on{background:var(--accent);color:#17130a;font-weight:600}
 .count{color:var(--dim);font-size:14px;margin:6px 0 22px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
-.card{background:linear-gradient(180deg,var(--surface2),var(--surface));border-radius:var(--radius);padding:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px rgba(0,0,0,.35)}
+.card{display:block;color:inherit;text-decoration:none;cursor:pointer;background:linear-gradient(180deg,var(--surface2),var(--surface));border-radius:var(--radius);padding:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 20px 38px rgba(0,0,0,.45)}
+.card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .top{display:flex;gap:14px;align-items:center}
 .avatar{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#2a2e38;flex:none}
 .name{font-size:18px;font-weight:650;line-height:1.25}
@@ -25,8 +27,8 @@ input{flex:1;min-width:180px}input:focus,select:focus{outline:2px solid var(--ac
 .price{font-size:17px;font-weight:650}.price small{color:var(--dim);font-weight:400}
 .lang{display:inline-block;background:#242833;color:var(--muted);border-radius:999px;padding:2px 10px;font-size:12px;margin:0 6px 6px 0}
 .lang.zh{color:var(--accent)}
-a.btn{display:inline-block;margin-top:14px;color:var(--accent);text-decoration:none;font-weight:600}
-table{width:100%;border-collapse:collapse}td,th{padding:12px 10px;text-align:left;vertical-align:top}th{color:var(--dim);font-size:13px;font-weight:600}tbody tr:hover{background:var(--surface)}
+a.btn,span.btn{display:inline-block;margin-top:14px;color:var(--accent);text-decoration:none;font-weight:600}
+table{width:100%;border-collapse:collapse}td,th{padding:12px 10px;text-align:left;vertical-align:top}th{color:var(--dim);font-size:13px;font-weight:600}tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface)}
 @media(max-width:640px){h1{font-size:27px}.grid{grid-template-columns:1fr}table{font-size:14px}}
 </style></head><body><div class="wrap">
 <h1>Lichess Coach <span>Finder</span></h1>
@@ -65,9 +67,11 @@ function render(){
  const P=c=>c.priceUSD==null?1e9:c.priceUSD;
  list.sort((a,b)=>sort==='priceAsc'?P(a)-P(b):sort==='priceDesc'?(b.priceUSD??-1)-(a.priceUSD??-1):sort==='region'?(a.country||'~').localeCompare(b.country||'~')||P(a)-P(b):sort==='rating'?(b.fideRating||0)-(a.fideRating||0):a.name.localeCompare(b.name));
  $('#count').textContent=list.length+' coaches · '+list.filter(c=>c.priceUSD!=null).length+' with a listed price';
- if(table){$('#out').className='';$('#out').innerHTML='<table><thead><tr><th>Coach</th><th>Region</th><th>FIDE</th><th>Price</th><th></th></tr></thead><tbody>'+list.map(c=>`<tr><td><span class="title">${c.title}</span>${esc(c.name)}<div class="meta">@${esc(c.username)}</div></td><td>${esc(c.country||'—')}</td><td>${c.fideRating||'—'}</td><td>${price(c)}</td><td><a class="btn" target="_blank" href="https://lichess.org/coach/${encodeURIComponent(c.username)}">Lichess →</a></td></tr>`).join('')+'</tbody></table>';return}
+ const url=c=>'https://lichess.org/coach/'+encodeURIComponent(c.username);
+ if(table){$('#out').className='';$('#out').innerHTML='<table><thead><tr><th>Coach</th><th>Region</th><th>FIDE</th><th>Price</th><th></th></tr></thead><tbody>'+list.map(c=>`<tr data-url="${url(c)}" title="Open ${esc(c.username)} on Lichess"><td><span class="title">${c.title}</span>${esc(c.name)}<div class="meta">@${esc(c.username)}</div></td><td>${esc(c.country||'—')}</td><td>${c.fideRating||'—'}</td><td>${price(c)}</td><td><a class="btn" target="_blank" rel="noopener" href="${url(c)}">Lichess →</a></td></tr>`).join('')+'</tbody></table>';
+ document.querySelectorAll('tbody tr[data-url]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('a'))return;window.open(tr.dataset.url,'_blank','noopener')});return}
  $('#out').className='grid';
- $('#out').innerHTML=list.map(c=>`<article class="card"><div class="top">${c.avatar?`<img class="avatar" loading="lazy" src="${esc(c.avatar)}" alt="">`:'<div class="avatar"></div>'}<div><div class="name"><span class="title">${c.title}</span>${esc(c.name)}</div><div class="meta">@${esc(c.username)}${c.fideRating?' · FIDE '+c.fideRating:''}</div><div class="meta">${esc(c.location||c.country||'')}</div></div></div><p class="head">${esc(c.headline)}</p><div>${c.languages.map(l=>`<span class="lang ${/中文|Chinese|Mandarin|Cantonese|普通话|粤语/.test(l)?'zh':''}">${esc(l)}</span>`).join('')}</div><div class="price">${price(c)}</div><a class="btn" target="_blank" href="https://lichess.org/coach/${encodeURIComponent(c.username)}">View on Lichess →</a></article>`).join('');
+ $('#out').innerHTML=list.map(c=>`<a class="card" target="_blank" rel="noopener" href="${url(c)}" title="Open ${esc(c.username)} on Lichess"><div class="top">${c.avatar?`<img class="avatar" loading="lazy" src="${esc(c.avatar)}" alt="">`:'<div class="avatar"></div>'}<div><div class="name"><span class="title">${c.title}</span>${esc(c.name)}</div><div class="meta">@${esc(c.username)}${c.fideRating?' · FIDE '+c.fideRating:''}</div><div class="meta">${esc(c.location||c.country||'')}</div></div></div><p class="head">${esc(c.headline)}</p><div>${c.languages.map(l=>`<span class="lang ${/中文|Chinese|Mandarin|Cantonese|普通话|粤语/.test(l)?'zh':''}">${esc(l)}</span>`).join('')}</div><div class="price">${price(c)}</div><span class="btn">View on Lichess →</span></a>`).join('');
 }
 render();
 </script></body></html>
